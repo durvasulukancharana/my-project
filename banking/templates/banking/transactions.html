@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Digital Bank | Transactions</title>
+
+<style>
+/* -------------------- GLOBAL -------------------- */
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: #F3F4F6;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+}
+
+h1, h2, h3 { margin: 0; }
+
+/* -------------------- SIDEBAR -------------------- */
+.sidebar {
+    width: 250px;
+    background: #1E3A8A;
+    color: white;
+    padding: 30px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.brand-box {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.brand-logo {
+    width: 70px;
+    margin-bottom: 10px;
+}
+
+.brand-title {
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.nav-links a {
+    display: block;
+    color: #DCE3FF;
+    text-decoration: none;
+    padding: 12px 14px;
+    margin: 5px 0;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.nav-links a:hover {
+    background: rgba(255,255,255,0.15);
+    color: white;
+}
+
+.user-box {
+    padding: 20px 10px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+    text-align: center;
+}
+
+.user-name {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* -------------------- MAIN -------------------- */
+.main {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+}
+
+.top-header {
+    margin-bottom: 30px;
+}
+
+.top-header h1 {
+    font-size: 28px;
+    color: #1E293B;
+}
+
+/* -------------------- FILTER BOX -------------------- */
+.filter-box {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.05);
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+}
+
+.filter-box input,
+.filter-box select {
+    padding: 12px 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    font-size: 15px;
+}
+
+.filter-btn {
+    padding: 12px 20px;
+    background: #1E3A8A;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.filter-btn:hover {
+    background: #17347A;
+}
+
+/* -------------------- TABLE BOX -------------------- */
+.table-box {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.05);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+thead th {
+    background: #F1F5F9;
+    padding: 14px;
+    text-align: left;
+    font-size: 15px;
+    color: #475569;
+}
+
+tbody td {
+    padding: 14px;
+    border-bottom: 1px solid #E2E8F0;
+    font-size: 15px;
+    color: #334155;
+}
+
+.status-credit {
+    color: #16A34A;
+    font-weight: 600;
+}
+
+.status-debit {
+    color: #DC2626;
+    font-weight: 600;
+}
+
+.no-data {
+    text-align: center;
+    padding: 40px;
+    color: #64748B;
+    font-size: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div>
+        <div class="brand-box">
+            <img src="https://img.icons8.com/color/96/bank-building.png" class="brand-logo">
+            <div class="brand-title">Digital Bank</div>
+        </div>
+
+        <div class="nav-links">
+            <a href="/dashboard/">🏠 Dashboard</a>
+            <a href="/profile/">👤 Profile</a>
+            <a href="/transfers/">💸 Money Transfers</a>
+            <a href="/transactions/">📈 Transactions</a>
+            <a href="/settings/">⚙ Settings</a>
+        </div>
+    </div>
+
+    <div class="user-box">
+        <div class="user-name" id="username">Loading...</div>
+        <small>Transactions</small>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+    <div class="top-header">
+        <h1>Transaction History</h1>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filter-box">
+        <input type="date" id="fromDate">
+        <input type="date" id="toDate">
+
+        <select id="typeFilter">
+            <option value="all">All</option>
+            <option value="credit">Credits</option>
+            <option value="debit">Debits</option>
+        </select>
+
+        <button class="filter-btn" onclick="filterLast10()">Last 10</button>
+        <button class="filter-btn" onclick="loadTransactions()">Search</button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-box">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>From / To</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody id="txnBody">
+                <tr>
+                    <td colspan="5" class="no-data">Loading...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+async function loadUser() {
+    const res = await fetch("/api/auth/me/", {
+        headers: { "Authorization": "Token " + localStorage.getItem("token") }
+    });
+    const data = await res.json();
+    username.innerText = data.username;
+}
+loadUser();
+
+async function loadTransactions() {
+    const res = await fetch("/api/transactions/", {
+        headers: { "Authorization": "Token " + localStorage.getItem("token") }
+    });
+    const data = await res.json();
+    displayTransactions(data);
+}
+
+function filterLast10() {
+    loadTransactions();
+}
+
+function displayTransactions(list) {
+    const body = document.getElementById("txnBody");
+
+    if (!list.length) {
+        body.innerHTML = `<tr><td colspan="5" class="no-data">No transactions found</td></tr>`;
+        return;
+    }
+
+    body.innerHTML = list.map(tx => `
+        <tr>
+            <td>${tx.date}</td>
+            <td class="${tx.type === 'credit' ? 'status-credit' : 'status-debit'}">
+                ${tx.type.toUpperCase()}
+            </td>
+            <td>₹ ${tx.amount}</td>
+            <td>${tx.party || "-"}</td>
+            <td>${tx.description || "-"}</td>
+        </tr>
+    `).join("");
+}
+
+loadTransactions();
+</script>
+
+</body>
+</html>
